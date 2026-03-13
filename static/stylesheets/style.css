@@ -259,6 +259,7 @@ ul{
 	margin-bottom: 115px;
 }
 .room .chat_info li{
+	background-color: transparent;
 	margin-top: 15px;
 	overflow: hidden;
 }
@@ -276,8 +277,15 @@ ul{
 	padding: 5px;
 	background-color: #D0D7DF;
 	margin: 0 60px;
+	margin:0 !important;
 	word-break: break-all;
 }
+/* .room .chat_info li div{
+	background-color: transparent;
+} */
+ /* .room .chat_info li>div>div:nth-child(1){
+	margin:0;
+ } */
 .room .chat_info div>img{
 	max-width: 100%;
 	max-height: 250px;
@@ -392,3 +400,6 @@ ul{
 }
 
 
+/* .room .btn_recall{
+	text-align: right;
+} */

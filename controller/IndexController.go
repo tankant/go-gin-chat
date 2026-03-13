@@ -1,13 +1,17 @@
 package controller
 
 import (
-	"github.com/gin-gonic/gin"
 	"go-gin-chat/services/helper"
 	"go-gin-chat/services/message_service"
 	"go-gin-chat/services/user_service"
 	"go-gin-chat/ws/primary"
 	"net/http"
 	"strconv"
+	"time"
+
+	"go-gin-chat/models"
+
+	"github.com/gin-gonic/gin"
 )
 
 func Index(c *gin.Context) {
@@ -127,4 +131,42 @@ func Pagination(c *gin.Context) {
 			"list": msgList,
 		},
 	})
+}
+
+func RecallMsg(c *gin.Context) {
+	// 1. 只获取一次 send_time_stamp
+	sendTimeStampStr := c.PostForm("send_time_stamp")
+	if sendTimeStampStr == "" {
+		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "参数错误"})
+		return
+	}
+
+	// 2. 转为 int64（毫秒时间戳）
+	sendTimeStamp, err := strconv.ParseInt(sendTimeStampStr, 10, 64)
+	if err != nil {
+		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "时间格式错误"})
+		return
+	}
+
+	// 3. 毫秒转秒（因为前端传的是 Date.now() → 毫秒）
+	now := time.Now().Unix()
+	msgTime := sendTimeStamp / 1000
+	diff := now - msgTime
+
+	println("diff:", diff)
+
+	// 4. 2分钟超时判断
+	if diff > 120 || diff < 0 {
+		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "消息已超过2分钟，无法撤回"})
+		return
+	}
+
+	// 5. 只传一次字符串到数据库层
+	rows := models.DeleteMessageBySendTimeStamp(sendTimeStampStr)
+	if rows <= 0 {
+		c.JSON(http.StatusOK, gin.H{"code": 0, "message": "消息不存在或已撤回"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"code": 1, "message": "消息已撤回"})
 }

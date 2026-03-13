@@ -33,16 +33,17 @@ type wsClients struct {
 }
 
 type msgData struct {
-	Uid      string        `json:"uid"`
-	Username string        `json:"username"`
-	AvatarId string        `json:"avatar_id"`
-	ToUid    string        `json:"to_uid"`
-	Content  string        `json:"content"`
-	ImageUrl string        `json:"image_url"`
-	RoomId   string        `json:"room_id"`
-	Count    int           `json:"count"`
-	List     []interface{} `json:"list"`
-	Time     int64         `json:"time"`
+	Uid           string        `json:"uid"`
+	Username      string        `json:"username"`
+	AvatarId      string        `json:"avatar_id"`
+	ToUid         string        `json:"to_uid"`
+	Content       string        `json:"content"`
+	ImageUrl      string        `json:"image_url"`
+	RoomId        string        `json:"room_id"`
+	Count         int           `json:"count"`
+	List          []interface{} `json:"list"`
+	Time          int64         `json:"time"`
+	SendTimeStamp int64         `json:"sendTimeStamp"`
 }
 
 // client & serve 的消息体
@@ -427,6 +428,7 @@ func formatServeMsgStr(status int, conn *websocket.Conn) ([]byte, msg) {
 	content := clientMsg.Data.Content
 	toUidStr := clientMsg.Data.ToUid
 	imageUrl := clientMsg.Data.ImageUrl
+	sendTimeStamp := clientMsg.Data.SendTimeStamp
 	clientMsgLock.Unlock()
 
 	roomIdInt, _ := strconv.Atoi(roomId)
@@ -434,10 +436,11 @@ func formatServeMsgStr(status int, conn *websocket.Conn) ([]byte, msg) {
 	//log.Println(reflect.TypeOf(var))
 
 	data := msgData{
-		Username: username,
-		Uid:      uid,
-		RoomId:   roomId,
-		Time:     time.Now().UnixNano() / 1e6, // 13位  10位 => now.Unix()
+		Username:      username,
+		Uid:           uid,
+		RoomId:        roomId,
+		Time:          time.Now().UnixNano() / 1e6, // 13位  10位 => now.Unix()
+		SendTimeStamp: sendTimeStamp,
 	}
 
 	if status == msgTypeSend || status == msgTypePrivateChat {
@@ -457,18 +460,20 @@ func formatServeMsgStr(status int, conn *websocket.Conn) ([]byte, msg) {
 		if imageUrl != "" {
 			// 存在图片
 			models.SaveContent(map[string]interface{}{
-				"user_id":    intUid,
-				"to_user_id": toUid,
-				"content":    data.Content,
-				"room_id":    data.RoomId,
-				"image_url":  imageUrl,
+				"user_id":         intUid,
+				"to_user_id":      toUid,
+				"content":         data.Content,
+				"room_id":         data.RoomId,
+				"image_url":       imageUrl,
+				"send_time_stamp": sendTimeStamp,
 			})
 		} else {
 			models.SaveContent(map[string]interface{}{
-				"user_id":    intUid,
-				"to_user_id": toUid,
-				"content":    data.Content,
-				"room_id":    data.RoomId,
+				"user_id":         intUid,
+				"to_user_id":      toUid,
+				"content":         data.Content,
+				"room_id":         data.RoomId,
+				"send_time_stamp": sendTimeStamp,
 			})
 		}
 

@@ -1,26 +1,36 @@
 package models
 
 import (
-	"gorm.io/gorm"
+	"fmt"
 	"sort"
 	"strconv"
 	"time"
+
+	"gorm.io/gorm"
 )
 
 type Message struct {
 	gorm.Model
-	ID        uint
-	UserId    int
-	ToUserId  int
-	RoomId    int
-	Content   string
-	ImageUrl  string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            uint
+	UserId        int
+	ToUserId      int
+	RoomId        int
+	Content       string
+	ImageUrl      string
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
+	SendTimeStamp int64 `gorm:"column:send_time_stamp"`
 }
 
 func SaveContent(value interface{}) Message {
 	var m Message
+
+	// 先取出这个值
+	sendTsRaw := value.(map[string]interface{})["send_time_stamp"]
+	// 打印类型和值
+	fmt.Printf("send_time_stamp 值: %v, 类型: %T\n", sendTsRaw, sendTsRaw)
+
+	println(value.(map[string]interface{})["send_time_stamp"])
 	m.UserId = value.(map[string]interface{})["user_id"].(int)
 	m.ToUserId = value.(map[string]interface{})["to_user_id"].(int)
 	m.Content = value.(map[string]interface{})["content"].(string)
@@ -35,11 +45,15 @@ func SaveContent(value interface{}) Message {
 		m.ImageUrl = value.(map[string]interface{})["image_url"].(string)
 	}
 
+	if sendTs, ok := value.(map[string]interface{})["send_time_stamp"].(int64); ok {
+		m.SendTimeStamp = int64(sendTs)
+	}
+	println(m.SendTimeStamp)
 	ChatDB.Create(&m)
 	return m
 }
 
-func GetLimitMsg(roomId string,offset int) []map[string]interface{} {
+func GetLimitMsg(roomId string, offset int) []map[string]interface{} {
 
 	var results []map[string]interface{}
 	ChatDB.Model(&Message{}).
@@ -52,7 +66,7 @@ func GetLimitMsg(roomId string,offset int) []map[string]interface{} {
 		Limit(100).
 		Scan(&results)
 
-	if offset == 0{
+	if offset == 0 {
 		sort.Slice(results, func(i, j int) bool {
 			return results[i]["id"].(uint32) < results[j]["id"].(uint32)
 		})
@@ -61,7 +75,7 @@ func GetLimitMsg(roomId string,offset int) []map[string]interface{} {
 	return results
 }
 
-func GetLimitPrivateMsg(uid, toUId string,offset int) []map[string]interface{} {
+func GetLimitPrivateMsg(uid, toUId string, offset int) []map[string]interface{} {
 
 	var results []map[string]interface{}
 	ChatDB.Model(&Message{}).
@@ -77,11 +91,34 @@ func GetLimitPrivateMsg(uid, toUId string,offset int) []map[string]interface{} {
 		Limit(100).
 		Scan(&results)
 
-	if offset == 0{
+	if offset == 0 {
 		sort.Slice(results, func(i, j int) bool {
 			return results[i]["id"].(uint32) < results[j]["id"].(uint32)
 		})
 	}
 
 	return results
+}
+
+// // DeleteMessage 根据消息ID删除消息
+// func DeleteMessage(msgId int) int64 {
+// 	// 直接使用你项目现有的 ChatDB
+// 	result := ChatDB.Delete(&Message{}, msgId)
+// 	// 返回受影响的行数（1=删除成功，0=不存在）
+// 	return result.RowsAffected
+// }
+
+// // DeleteMessageByCreatedAt 根据创建时间删除消息
+// func DeleteMessageByCreatedAt(createdAt string) int64 {
+// 	// 直接删除匹配 created_at 时间的消息
+// 	result := ChatDB.Where("created_at = ?", createdAt).Delete(&Message{})
+// 	// 返回受影响的行数
+// 	return result.RowsAffected
+// }
+
+func DeleteMessageBySendTimeStamp(sendTimeStamp string) int64 {
+	// 直接删除匹配 created_at 时间的消息
+	result := ChatDB.Where("send_time_stamp = ?", sendTimeStamp).Delete(&Message{})
+	// 返回受影响的行数
+	return result.RowsAffected
 }
