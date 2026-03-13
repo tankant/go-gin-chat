@@ -148,23 +148,21 @@
 <script>
 
     $(document).ready(function () {
-        // WebSocketConnect
+        // 检查撤回按钮状态
+        checkRecallButtonStatus();
 
-        checkRecallButtonStatus()
+        // ✅ 从 HTML data 属性读取，彻底避免模板语法冲突
         let userInfo = {
-            uid: {{ .user_info.uid }
-    },
-        username : {{ .user_info.username }},
-        room_id : {{ .room_id }},
-        avatar_id : {{ .user_info.avatar_id }},
-        }
-        WebSocketConnect(userInfo)
+            uid: parseInt($('.room').attr('data-uid')),
+            username: $('.room').attr('data-username'),
+            room_id: parseInt($('.room').attr('data-room_id')),
+            avatar_id: parseInt($('.room').attr('data-avatar_id'))
+        };
 
-
-        // 滚动到底部
+        WebSocketConnect(userInfo);
         toLow();
     });
-    
+
     $(document).on('click', '.btn-recall', function () {
         let $msgItem = $(this).closest('li.right');
 
@@ -209,40 +207,42 @@
 
     // 纯前端判断：超过2分钟不显示 / 没超过则倒计时隐藏撤回按钮
     function checkRecallButtonStatus() {
-        const now = Math.floor(Date.now() / 1000); // 当前时间（秒）
+    const now = Math.floor(Date.now() / 1000); // 当前时间（秒）
 
-        // 遍历所有自己发的消息
-        $('li.right').each(function () {
-            const $item = $(this);
-            const tsText = $item.find('div[style*="display: none"]').text().trim();
+    // 遍历所有自己发的消息
+    $('li.right').each(function () {
+        const $item = $(this);
+        const tsText = $item.find('div[style*="display: none"]').text().trim();
 
-            if (!tsText) return;
+        if (!tsText) return;
 
-            const sendTs = parseInt(tsText);
-            const sendSec = Math.floor(sendTs / 1000); // 发送时间（秒）
-            const elapsed = now - sendSec;            // 已经过了多少秒
+        const sendTs = parseInt(tsText);
+        const sendSec = Math.floor(sendTs / 1000); // 发送时间（秒）
+        const elapsed = now - sendSec;            // 已经过了多少秒
 
-            // 1. 已经超过2分钟 → 直接隐藏
-            if (elapsed > 120) {
-                $item.find('.btn-recall').hide();
-                return;
-            }
+        // 1. 已经超过2分钟 → 直接隐藏
+        if (elapsed > 120) {
+            $item.find('.btn-recall').hide();
+            return;
+        }
 
-            // 2. 没超过2分钟 → 计算剩余多少秒到2分钟
-            const remainSec = 120 - elapsed;
-            const remainMs = remainSec * 1000; // 转毫秒
+        // 2. 没超过2分钟 → 计算剩余多少秒到2分钟
+        const remainSec = 120 - elapsed;
+        const remainMs = remainSec * 1000; // 转毫秒
 
-            console.log("这条消息还剩", remainSec, "秒可撤回");
+        console.log("这条消息还剩", remainSec, "秒可撤回");
 
-            // 3. 倒计时：时间到自动隐藏按钮，并清除定时器
-            let timer = setTimeout(() => {
-                $item.find('.btn-recall').hide();
-                clearTimeout(timer);
-                timer = null;
-            }, remainMs);
-        });
-    }
+        // ======================
+        // ✅ 只改这里！！！
+        // ======================
+        const self = this; // 保存当前 DOM 节点
 
+        setTimeout(() => {
+            console.log("b -> 开始隐藏按钮");
+            $(self).find('.btn-recall').hide(); // ✅ 用 this 绝对有效
+        }, remainMs);
+    });
+}
 </script>
 
 <script>
